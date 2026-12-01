@@ -65,6 +65,26 @@ jobs:
           python3 "$GITHUB_WORKSPACE/vlc/dolbyvision/verify_dovi_sample.py" "$SAMPLE" \
             | tee "$SAMPLE_DIR/dolby-vision-sample-validation.txt"
 
+      - name: Fix Qt dependency download URLs
+        shell: bash
+        run: |
+          set -euxo pipefail
+          python3 - <<'PYFIX'
+          from pathlib import Path
+          root = Path("vlc/contrib")
+          old = b"https://download.qt.io/official_releases/qt/"
+          new = b"https://download.qt.io/archive/qt/"
+          changed = 0
+          for path in root.rglob("*.mak"):
+              data = path.read_bytes()
+              if old in data:
+                  path.write_bytes(data.replace(old, new))
+                  print(f"Updated {path}")
+                  changed += 1
+          if not changed:
+              raise SystemExit("Qt URL not found in contrib makefiles; inspect source before retrying")
+          PYFIX
+
       - name: Build VLC Windows x64 in official VideoLAN CI image
         shell: bash
         run: |
